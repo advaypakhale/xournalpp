@@ -25,6 +25,9 @@ jobs:
         with:
           ref: two-margins
           fetch-depth: 0
+          # Push over SSH with a write deploy key: GITHUB_TOKEN may not push
+          # commits that touch .github/workflows/, and upstream ones often do.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
 
       - name: Fetch upstream
         run: |
