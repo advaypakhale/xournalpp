@@ -5,6 +5,8 @@
 
 <img src="readme/main.png" width=550px% title="Xournal++ on GNU/Linux"/>
 
+Build or install [packages for the two-margins fork](packaging/README.md) on Arch Linux, CachyOS, Ubuntu, or Debian.
+
 ## Translations
 
 Would you like to see Xournal++ in your own language? Translators are welcome to contribute to Xournal++.

@@ -6,6 +6,8 @@ name: Build deb
 # machine you install it on.
 
 on:
+  pull_request:
+    branches: [two-margins]
   workflow_dispatch:
     inputs:
       target:
@@ -29,13 +31,17 @@ on:
         type: string
         default: ''
 
+permissions:
+  contents: read
+
 jobs:
   deb:
     uses: ./.github/workflows/make-installer-linux.yml
     with:
-      runner: ${{ inputs.target == 'debian' && 'ubuntu-latest' || inputs.target }}
-      displayed_name: ${{ inputs.target }}
+      runner: ${{ inputs.target == 'debian' && 'ubuntu-latest' || inputs.target || 'ubuntu-24.04' }}
+      displayed_name: ${{ inputs.target || 'ubuntu-24.04' }}
       container_image: ${{ inputs.target == 'debian' && 'ghcr.io/xournalpp/debian-latest-sudo:master' || '' }}
       extra_packages: ${{ inputs.target == 'debian' && 'build-essential lsb-release git' || '' }}
       head_sha: ${{ inputs.head_sha }}
+      test_deb_install: true
       artifact_version_suffix: '-two-margins'

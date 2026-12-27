@@ -1,0 +1,43 @@
+name: Build Arch package
+
+on:
+  pull_request:
+    branches: [two-margins]
+  push:
+    branches: [two-margins]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and install package in Arch Linux
+        run: |
+          mkdir -p artifacts
+          docker run --rm \
+            --mount "type=bind,src=$PWD,dst=/source,readonly" \
+            --mount "type=bind,src=$PWD/artifacts,dst=/artifacts" \
+            archlinux:base-devel@sha256:9ab5aada7a50a0605f5ec839d8f8ea9213b64739cc9a0e4785d63f3b076eff28 \
+            bash -euxo pipefail -c '
+              pacman -Syu --noconfirm --needed git
+              useradd --create-home builder
+              echo "builder ALL=(root) NOPASSWD: /usr/bin/pacman" > /etc/sudoers.d/builder
+              cp -a /source/. /home/builder/xournalpp
+              chown -R builder:builder /home/builder/xournalpp
+              cd /home/builder/xournalpp/packaging/arch
+              runuser -u builder -- makepkg --syncdeps --noconfirm
+              pacman -U --noconfirm ./xournalpp-two-margins-*.pkg.tar.zst
+              xournalpp --version
+              cp ./*.pkg.tar.zst /artifacts/
+            '
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: xournalpp-two-margins-arch-x86_64
+          path: artifacts/*.pkg.tar.zst
+          if-no-files-found: error

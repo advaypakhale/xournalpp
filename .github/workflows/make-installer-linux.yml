@@ -31,6 +31,9 @@ on:
       extra_cmake_flags:
         type: string
         default: ''
+      test_deb_install:
+        type: boolean
+        default: false
       artifact_version_suffix:  # Additional version string appended to 1.2.3+dev (for instance) in artifacts names
         type: string
         default: ''
@@ -53,7 +56,7 @@ jobs:
       image: ${{ inputs.container_image }}
     steps:
       - name: 'Checkout repository'
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.head_sha }}
       - name: 'Install dependencies (for AppImage)'
@@ -98,9 +101,15 @@ jobs:
             echo "moving from $f to $correct_name"
             mv "$f" "$correct_name" || exit 1
           done
+      - name: Install and smoke-test the Debian package
+        if: ${{ inputs.test_deb_install }}
+        shell: bash
+        run: |
+          sudo apt-get install -y --no-install-recommends ./build/packages/*.deb
+          /usr/bin/xournalpp --version
       - name: 'Publish packages'
         id: publish-packages
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: "Packages ${{ inputs.displayed_name }} ${{ runner.arch }}"
           compression-level: 0
@@ -124,7 +133,7 @@ jobs:
       - name: 'Publish AppImage'
         id: publish-appimage
         if: ${{ inputs.build_appimage }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: "Linux AppImage ${{ steps.build-appimage.outputs.appimage-arch }} (built on ${{ inputs.displayed_name }})"
           compression-level: 0
