@@ -1,0 +1,44 @@
+pkgname=xournalpp-two-margins
+pkgver=1.3.8
+pkgrel=1
+pkgdesc='Xournal++ with a second vertical margin on lined pages'
+arch=('x86_64')
+url='https://github.com/advaypakhale/xournalpp'
+license=('GPL-2.0-or-later')
+depends=('gtk3' 'poppler-glib' 'libxml2' 'libzip' 'librsvg' 'portaudio' 'libsndfile'
+         'lua' 'gtksourceview4' 'qpdf' 'libxi' 'libxext' 'zlib')
+makedepends=('git' 'cmake' 'ninja' 'gettext' 'help2man' 'gtest')
+optdepends=('texlive-latexextra: LaTeX support')
+provides=("xournalpp=${pkgver}")
+conflicts=('xournalpp')
+_checkout=$(git -C "$startdir" rev-parse --show-toplevel)
+_commit=$(git -C "$_checkout" rev-parse HEAD)
+source=("xournalpp::git+file://${_checkout}#commit=${_commit}")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$srcdir/xournalpp"
+    local version
+    version=$(awk '/^project\(xournalpp/ { project = 1; next } project && $1 == "VERSION" { print $2; exit }' CMakeLists.txt)
+    [[ $version ]] || return 1
+    printf '%s.r%s\n' "$version" "$(git log -1 --format='%ct.g%h')"
+}
+
+build() {
+    cmake -S "$srcdir/xournalpp" -B "$srcdir/build" -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=None \
+        -DENABLE_CPPTRACE=OFF \
+        -DENABLE_GTEST=ON
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    cmake --build "$srcdir/build" --target test-units
+    "$srcdir/build/test/test-units"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    provides=("xournalpp=${pkgver%%.r*}")
+}
